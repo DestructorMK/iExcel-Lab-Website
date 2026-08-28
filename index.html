@@ -496,6 +496,28 @@ footer a:hover{color:var(--white)}
   </div>
 </div>
 
+<!-- Team member detail overlay — reuses the Projects detail overlay's clip-path zoom animation and generic card classes -->
+<div id="member-detail" class="proj-detail">
+  <button id="member-close" class="proj-close-btn" aria-label="Close team member detail">&times;</button>
+  <div class="proj-detail-inner">
+    <div class="proj-detail-grid">
+      <div>
+        <span id="mem-d-badge" class="proj-badge lab"></span>
+        <h1 id="mem-d-name" class="proj-d-name"></h1>
+        <div id="mem-d-image" class="proj-image-box" style="height:340px"></div>
+        <p id="mem-d-bio" class="proj-d-desc"></p>
+      </div>
+      <div>
+        <div id="mem-d-skills"></div>
+        <div id="mem-d-interests"></div>
+        <div id="mem-d-projdesc"></div>
+        <div id="mem-d-education"></div>
+        <div id="mem-d-links"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ════════════════ PUBLICATIONS ════════════════ -->
 <div id="page-publications" class="page">
   <div class="pub-timeline-layout">
@@ -1341,14 +1363,27 @@ function buildOrbit(def) {
   var stopped = false;
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // Opt-in per-ball click support (Team page: balls with a matching profile are clickable
+  // and open the member detail overlay; balls with no data underneath stay decorative).
+  var clickable = {};
+  (def.clickableNames || []).forEach(function(n) { clickable[n] = true; });
+  var hoveredBall = null;
+
   wrap.addEventListener('mousemove', function(e) {
     var r = wrap.getBoundingClientRect();
     tmx = e.clientX - r.left;
     tmy = e.clientY - r.top;
+    if (def.onBallClick) wrap.style.cursor = hoveredBall ? 'pointer' : 'none';
   });
   wrap.addEventListener('mouseleave', function() {
     tmx = -999; tmy = -999;
+    if (def.onBallClick) wrap.style.cursor = 'none';
   });
+  if (def.onBallClick) {
+    wrap.addEventListener('click', function(e) {
+      if (hoveredBall) def.onBallClick(hoveredBall.name, e.clientX, e.clientY);
+    });
+  }
 
   function resize() {
     var W = wrap.offsetWidth;
@@ -1359,16 +1394,23 @@ function buildOrbit(def) {
   resize();
   window.addEventListener('resize', resize);
 
+  // Perf: the blur(10px) contrast(20) filter's cost scales with canvas area, and the Team
+  // orbit canvas is large (full-width x 1300px) — redrawing it at 60fps was the main source
+  // of Lab-page jank. The drift is slow enough that 30fps reads identically, so skip every
+  // other tick and double the timestep on the ticks that do draw to keep motion speed the same.
+  var frameSkip = 0;
   function frame() {
     if (stopped) return;
     if (def.isActive && !def.isActive()) {
       requestAnimationFrame(frame); return;
     }
+    frameSkip = (frameSkip + 1) % 2;
+    if (frameSkip !== 0) { requestAnimationFrame(frame); return; }
     var wrapW = wrap.offsetWidth;
     if (wrapW > 0 && blobC.width !== wrapW) resize();
     var W = blobC.width, H = blobC.height;
     if (!W || !H) { requestAnimationFrame(frame); return; }
-    if (!reduceMotion) time += 0.016;
+    if (!reduceMotion) time += 0.032;
 
     for (var i = 0; i < balls.length; i++) {
       var b = balls[i], band = b.band;
@@ -1394,6 +1436,15 @@ function buildOrbit(def) {
       b.y = Math.max(bandTop + BALL_R + 4, Math.min(bandTop + bandH - BALL_R - 4, b.y));
     }
 
+    hoveredBall = null;
+    if (def.onBallClick) {
+      for (var i = 0; i < balls.length; i++) {
+        if (!clickable[balls[i].name]) continue;
+        var dx = tmx - balls[i].x, dy = tmy - balls[i].y;
+        if (Math.sqrt(dx * dx + dy * dy) < BALL_R) { hoveredBall = balls[i]; break; }
+      }
+    }
+
     var bctx = blobC.getContext('2d');
     bctx.fillStyle = bgFill;
     bctx.fillRect(0, 0, W, H);
@@ -1401,7 +1452,7 @@ function buildOrbit(def) {
       var b = balls[i];
       bctx.beginPath();
       bctx.arc(b.x, b.y, BALL_R, 0, Math.PI * 2);
-      bctx.fillStyle = ballFill;
+      bctx.fillStyle = (b === hoveredBall) ? '#cc0000' : ballFill;
       bctx.fill();
     }
 
@@ -1411,7 +1462,7 @@ function buildOrbit(def) {
       if (tmCR > 0) {
         bctx.beginPath();
         bctx.arc(tmx, tmy, tmCR, 0, Math.PI * 2);
-        bctx.fillStyle = ballFill;
+        bctx.fillStyle = hoveredBall ? '#cc0000' : ballFill;
         bctx.fill();
       }
     }
@@ -1422,13 +1473,13 @@ function buildOrbit(def) {
     lctx.textBaseline = 'middle';
     var fontSize = Math.round(BALL_R * 0.23);
     lctx.font      = '500 ' + fontSize + 'px "OpenSauceSans","Helvetica Neue",sans-serif';
-    lctx.fillStyle = textFill;
     var lh = fontSize * 1.3;
     for (var i = 0; i < balls.length; i++) {
       var b      = balls[i];
       var parts  = b.name.split(' ');
       var first  = parts[0];
       var rest   = parts.slice(1).join(' ');
+      lctx.fillStyle = (b === hoveredBall) ? '#ffffff' : textFill;
       if (rest) {
         lctx.fillText(first, b.x, b.y - lh * 0.5);
         lctx.fillText(rest,  b.x, b.y + lh * 0.5);
@@ -1441,26 +1492,13 @@ function buildOrbit(def) {
   }
 
   requestAnimationFrame(frame);
-  return { stop: function() { stopped = true; } };
+  // Perf: without removing this, every renderTeam() call in the Projects detail panel (i.e.
+  // every project a visitor opens) left its old resize listener + orphaned canvas referenced
+  // by the window forever — an unbounded leak across a browsing session.
+  return { stop: function() { stopped = true; window.removeEventListener('resize', resize); } };
 }
 window._buildOrbit = buildOrbit;
 })();
-</script>
-
-<!-- ════════════════ TEAM PEOPLE (two orbit bands — grad on top, undergrad on bottom —
-     via window._buildOrbit's bands option, sharing one blob/label canvas set) ════════════════ -->
-<script>
-window._buildOrbit({
-  wrapId: 'team-orbit-wrap', blobId: 'team-orbit-blob', labelId: 'team-orbit-labels',
-  ballR: 80, dark: true,
-  isActive: function() { return document.getElementById('page-lab').classList.contains('active'); },
-  bands: [
-    { y0: 0, y1: 0.5, orbitDir: 1,
-      members: ['Stephen Liu','Lavanya Middha','Surabhi Nair','Ory Wickizer','Bipin Gowda','Gaurav Sheth','Yaswant Baddi','Dharani Guda','Ananya Patankar'] },
-    { y0: 0.5, y1: 1, orbitDir: -1,
-      members: ['Sairaj Gunda','Ashwin Mahesh','Petr Shevrev','Justin Huang','Mokshagna Kadiyala','Neelesh Yaddanapudi','Adam Biscoe','Maithili Bhoop','Carmella Holloway'] }
-  ]
-});
 </script>
 
 <!-- ════════════════ TEAM SECTION WATERMARK (section-wide backdrop, independent of the orbit canvas) ════════════════ -->
@@ -1504,6 +1542,233 @@ window._onFirstVisit('lab', function() {
 });
 window.addEventListener('resize', layout);
 })();
+</script>
+
+<!-- ════════════════ TEAM DATA + DETAIL OVERLAY (opens with the same clip-path zoom as Projects) ════════════════ -->
+<script>
+(function() {
+var teamData = [
+  { name:"Ansh Pethani", role:"MS Student", year:"2nd Year Master's", group:"grad",
+    photo:"Assets/Team - Ansh Pethani.webp",
+    bio:"Pursuing a Master's in Computer Science with a research and project focus on LLM pipelines, data analytics, and AI pipelines. I have also done full stack development using REST APIs, ReactJS, and NodeJS with Python-based backends.",
+    skills:[], interests:"LLM pipelines, Data analytics, AI pipelines, Full stack development",
+    projects:"Interdisciplinary Research, Who Eats Whom", projectDescription:"",
+    education:"MS in Computer Science, North Carolina State University",
+    links:[{label:"LinkedIn",url:"https://www.linkedin.com/in/pethaniansh25"},{label:"GitHub",url:"https://github.com/AnshPethani"}] },
+  { name:"Yashvi Shah", role:"MS Student", year:"2nd Year Master's", group:"grad",
+    photo:"Assets/Team - Yashvi Shah.webp",
+    bio:"Pursuing a Master's in Computer Science with interests in ML workflows, LLM pipelines, and data science. I also have experience with REST APIs, cloud architectures (Azure Databricks), and full-stack development using Python.",
+    skills:[], interests:"Machine Learning, Deep Learning, LLMs, Data Science, Computer Vision, Cloud Computing",
+    projects:"Interdisciplinary Research (IDR), Who Eats Whom",
+    projectDescription:"Previously developed ML and DL models for educational assessment, achieving about 85% accuracy across 3,000 test cases for automated assertion validity. Also collaborated with horticulture researchers to develop a computer vision-based platform for automated flower trait measurement and color-based breeding selection.",
+    education:"MS in Computer Science, North Carolina State University",
+    links:[{label:"LinkedIn",url:"https://www.linkedin.com/in/yashvi-shah-b35071252/"},{label:"GitHub",url:"https://github.com/yashvinshah"}] },
+  { name:"Ory Wickizer", role:"PhD Student, Research Assistant", year:"2nd Year PhD Student", group:"grad",
+    photo:"Assets/Team - Ory Wickizer.webp",
+    bio:"Second-year PhD student in the Computer Science department developing learning tools that help people better understand complex systems through interactive play and simulation.",
+    skills:[], interests:"Systems Thinking, Learning Science, Interactive Learning Environments",
+    projects:"Developing an Interactive Learning Environment centered on the Antimicrobial Resistance (AMR) System",
+    projectDescription:"Antimicrobial Resistance (AMR) is a serious global threat and a complex system. If people in different roles can better understand the leverage points in the AMR system, they can use those leverage points to help slow down AMR's harmful effects on individuals and the global community. Through our Interactive Learning Environment (ILE), we aim to help people better understand those leverage points and how they can affect them for positive change.",
+    education:"Undergraduate degree in Robotics and Mechatronic Systems Engineering, University of Detroit Mercy; undergraduate degree in Economics and Advertising, University of Nebraska-Lincoln",
+    links:[{label:"LinkedIn",url:"https://linkedin.com/in/orywickizer/"}] },
+  { name:"Rohan Khandare", role:"Master's Research Assistant", year:"Graduated May 2026", group:"grad",
+    photo:"Assets/Team - Rohan Khandare.webp",
+    bio:"MS in Computer Science from NC State University. I worked at the intersection of NLP, information retrieval, and research tooling, building systems that help researchers make sense of large bodies of literature.",
+    skills:[], interests:"NLP, Text embeddings, Unsupervised clustering, LLMs, Evidence mapping, AI for education",
+    projects:"Knowledge Maps — an AI-assisted evidence mapping tool that automatically clusters and labels large collections of research papers using SciBERT embeddings, HDBSCAN, and Qwen2.5. Features a dual-mode inference pipeline (server-side Flask API and browser-based WebGPU via Transformers.js) with full data residency, so no data ever reaches a third-party model provider.",
+    projectDescription:"",
+    education:"MS in Computer Science, North Carolina State University (May 2026)",
+    links:[{label:"LinkedIn",url:"https://www.linkedin.com/in/rohankhandare/"}] },
+  { name:"Tirth Janak Bhatt", role:"PhD Student in iExcel Lab", year:"3rd Year PhD", group:"grad",
+    photo:"Assets/Team - Tirth Janak Bhatt.webp",
+    bio:"I am a third year PhD student in the Computer Science department.",
+    skills:[], interests:"Machine Learning applications across various fields, including applying different models to analyze data and extract insights",
+    projects:"Futurescapes", projectDescription:"",
+    education:"MS in Computer Science, North Carolina State University; B.S. in Computer Science and Engineering, The M.S. University of Baroda, Vadodara, India",
+    links:[{label:"LinkedIn",url:"https://www.linkedin.com/in/tirth28/"},{label:"Google Scholar",url:"https://scholar.google.com/citations?user=2WwyUQIAAAAJ&hl=en"}] },
+
+  { name:"Shriya Atluri", role:"Undergraduate Research Assistant", year:"Junior", group:"undergrad",
+    photo:"Assets/Team - Shriya Atluri.webp",
+    bio:"My experience with research, although recent, has exposed me to the real-world challenges and joys of creating a usable website.",
+    skills:["Front-end and back-end integration","Backend architecture and implementation","Deployment","Git management"],
+    interests:"Data engineering, AI", projects:"Who Eats Whom",
+    projectDescription:"My work has focuses on building the backend for the Who Eats Whom website, that maintains a relational database and a graph database, synchronizes it with the recent iNaturalist records and integrates it with the frontend via API end-points to enable users to search, explore and know more about eating behaviors of over 3500 species.",
+    education:"B.S. Computer Science with Minor in Mathematical Data Science, North Carolina State University (currently pursuing)",
+    links:[{label:"LinkedIn",url:"https://www.linkedin.com/in/shriyaatluri27/"}] },
+  { name:"Adam Biscoe", role:"Undergrad Research Assistant", year:"Junior in Computer Science", group:"undergrad",
+    photo:"Assets/Team - Adam Biscoe.webp",
+    bio:"My primary background is in software engineering.",
+    skills:["Production ready front-end design (Figma)","Implementation with REACT","Deployment","Git management"],
+    interests:"Leveraging machine learning for software engineering, ecology, and education. My goal is to obtain a masters in Computer Science by December 2028.",
+    projects:"Who Eats Whom",
+    projectDescription:"I primarily worked on the frontend development of the Who Eats Whom website, adding features to enhance user experience and ecological insight. My skills have been applauded and we have been able to successfully increase visitor traffic on the website from a few 100 users in a couple months to averaging about 500 visits per month. You can visit the site here: https://whoeatswhom.org.",
+    education:"BS in Computer Science (expected graduation December 2027) and Masters in Computer Science (expected graduation December 2028) at NC State University",
+    links:[{label:"LinkedIn",url:"https://www.linkedin.com/in/adam-biscoe/"},{label:"GitHub",url:"https://github.com/adambiscoe"}] },
+  { name:"Maithili Bhoop", role:"Undergraduate Research Assistant", year:"Junior", group:"undergrad",
+    photo:"Assets/Team - Maithili Bhoop.webp",
+    bio:"I have been known to be a quick learner, with programming and software engineering skills that I have been applauded for. Recently I have been working to incorporate and experiment with the cutting-edge Large Language and Large Vision models. Outside of research, I enjoy dancing, art, and hiking. I was recently awarded the REU for Summer 2026, which supported development of accessibility features for the website.",
+    skills:["Production ready responsive and accessible design","Implementation with REACT and deployment","Git management","Large language & vision model experimentation and documentation with large amounts of data"],
+    interests:"Human-computer interaction (HCI), vision-language models, accessibility", projects:"Who Eats Whom",
+    projectDescription:"I have specialized in front-end development, specifically making the design responsive and adding accessible features for the website. Recently, for generating alternative text for over 24000 images part of the website's database, I have been experimenting with large vision and text models, comparing and evaluating the alternative text generated by these models. The challenge has been identifying the species correctly and generating accurate descriptions for ecological predator-prey interactions (e.g. lion eating a mouse). Unlike prior alt-text research that focuses on captioning general images, this project benchmarks VLMs on a domain-specific task to measure both species recognition and interaction understanding. We are working towards engaging expert ecologists to help validate the AI-generated alt-text using a human-in-the-loop model before deploying an AI alt-text generator on the website.",
+    education:"B.S. in Computer Science at NC State",
+    links:[{label:"GitHub",url:"https://github.com/mbhoop"},{label:"LinkedIn",url:"https://www.linkedin.com/in/maithili-bhoop"}] },
+  { name:"Justin Huang", role:"Undergraduate Research Assistant", year:"Junior", group:"undergrad",
+    photo:"Assets/Team - Justin Huang.webp",
+    bio:"I have been working towards enhancing my programming skills while developing useful skills to think critically about how AI can be used to guide board game play. I have been known to take up challenges to learn new things, and leverage my learning towards practical applications.",
+    skills:["Labelling large-scale images for AI pipelines using Label Studio","Prompt engineering","AI model comparison and experimentation","Working with GroundingDINO models for labelling images"],
+    interests:"HCI, Applied AI", projects:"Futurescape, PSI Interdisciplinarity Analysis",
+    projectDescription:"My work has been contributing to the larger goal of augmenting the Futurescape board game with an AI-driven dashboard exposing strategies and consequences of player moves. I have been responsible for curating training data from a large number of gameplay images, sanitizing them for any identifiable information, and labelling game pieces for large-scale custom AI pipelines using cutting-edge large vision models. This work is ongoing. On PSI: Assisted with constructing and analyzing large-scale data for co-authorship networks, exploring graph algorithms to identify collaboration patterns among 1,300 researchers, and calculating centrality metrics to support visualizations communicating the findings.",
+    education:"BS of Computer Science at NC State (currently pursuing)",
+    links:[{label:"LinkedIn",url:"https://www.linkedin.com/in/justin-huang-1b8526241/"}] },
+  { name:"Ramcharan Reddy Kottam", role:"Undergraduate Research Assistant", year:"Junior", group:"undergrad",
+    photo:"Assets/Team - Ramcharan Reddy Kottam.webp",
+    bio:"Undergraduate Computer Science student and Grand Challenges Scholars Program Scholar at NC State. I'm currently applying my work to scenario-planning and community resilience problems, and am currently focused on automating how physical game board states get transcribed into data.",
+    skills:[], interests:"Computer Vision, LLMs, Model fine tuning, ML for sustainability and planning",
+    projects:"FutureScape — object detection pipeline for automated board state transcription", projectDescription:"",
+    education:"B.S. in Computer Science and Minor in Mathematics, North Carolina State University",
+    links:[{label:"LinkedIn",url:"https://www.linkedin.com/in/ramcharan-reddy-kottam-b4028a2b1/"},{label:"GitHub",url:"https://github.com/ramcharan2336"}] },
+  { name:"Shivani Arunkumar", role:"Undergraduate Research Assistant", year:"Senior", group:"undergrad",
+    photo:"Assets/Team - Shivani Arunkumar.webp",
+    bio:"Senior studying Computer Science at NC State University. Interested in building systems that bridge computer vision and interactive design to make complex data more intuitive to explore.",
+    skills:[], interests:"AI, Human-Computer Interaction",
+    projects:"FutureScape — building a React-based digital board viewer and a computer vision pipeline (YOLOv8, SuperPoint) for tracking board game state",
+    projectDescription:"FutureScape is a research project under Dr. Aditi Mallavarapu that combines a React/Vite frontend with a Flask-based computer vision backend to digitize and visualize analog board game sessions, extracting hex-grid board state from images and rendering it interactively with piece tracking, terrain data, and a timeline view.",
+    education:"B.S. in Computer Science, North Carolina State University (Senior)",
+    links:[{label:"LinkedIn",url:"https://www.linkedin.com/in/shivani-arunkumar-8888ba265/"}] },
+  { name:"Neelesh Yaddanapudi", role:"Undergraduate Research Assistant", year:"Junior", group:"undergrad",
+    photo:"Assets/Team - Neelesh Yaddanapudi.webp",
+    bio:"Hi, I'm Neelesh! I'm a senior studying Computer Science with a concentration in Artificial Intelligence at NC State University. I'm interested in the intersection of machine learning systems and low-level optimization, and I enjoy building end-to-end pipelines that turn messy, unstructured data into something useful and queryable.",
+    skills:[], interests:"Retrieval-Augmented Generation (RAG), multi-agent LLM systems, hardware-software co-design, LLM-based information extraction, NLP techniques",
+    projects:"Knowledge Mapping for Scientific Publications — designing an end-to-end backend pipeline that uses semantic embeddings, topic modeling, and LLMs to extract concepts and relationships from scientific papers, then builds a Neo4j knowledge graph with REST APIs to model interdisciplinary research patterns and support scalable ingestion and visualization",
+    projectDescription:"This project tackles the challenge of navigating the ever-growing volume of scientific literature by automatically extracting concepts and relationships from publications and representing them as a structured knowledge graph. The pipeline combines semantic embeddings and topic modeling to identify key concepts within papers, then uses LLMs to extract relationships between those concepts. Results are ingested into a Neo4j graph database, with REST APIs built on top to support querying and visualization — letting researchers explore interdisciplinary connections and research patterns that would be difficult to spot manually across large corpora of papers.",
+    education:"B.S. in Computer Science (Concentration: AI), North Carolina State University, expected December 2027",
+    links:[{label:"LinkedIn",url:"https://linkedin.com/in/neeleshy"},{label:"GitHub",url:"https://github.com/neelesh3993"}] },
+  { name:"Reshma Arun Chand", role:"Undergraduate Research Assistant", year:"Junior", group:"undergrad",
+    photo:"Assets/Team - Reshma Arun Chand.webp",
+    bio:"I am a junior at NC State University pursuing a B.S. in Computer Science with a minor in Data Science in Business. I enjoy tackling mathematical and computational problems and am interested in machine learning and artificial intelligence. I plan to further explore these interests through an AI concentration while learning how intelligent systems can be used to solve real world challenges.",
+    skills:[], interests:"Machine learning, artificial intelligence",
+    projects:"Who Eats Whom",
+    projectDescription:"I am currently contributing to the Who Eats Whom research project, an ecological food web platform built using iNaturalist observations. I initially investigated redesigning the frontend network visualization to improve usability and interactive exploration. Through that work, I identified limitations in the existing data pipeline and shifted my focus toward strengthening the backend infrastructure — developing an automated incremental ETL pipeline that periodically retrieves new observations from the iNaturalist API, cleans and stores the data in PostgreSQL as the primary data source, and synchronizes the processed data with Neo4j for graph visualization. This redesign improves the scalability, maintainability, and automation of the platform while keeping the visualization up to date with minimal manual intervention.",
+    education:"B.S. in Computer Science (Minor in Data Science in Business), North Carolina State University",
+    links:[{label:"LinkedIn",url:"https://www.linkedin.com/in/reshma-chaaral-arun-chand-2653a5352/"}] },
+  { name:"Aurav Khetarpal", role:"Undergraduate Research Assistant", year:"Senior", group:"undergrad",
+    photo:"Assets/Team - Aurav Khetarpal.webp",
+    bio:"Computer science major with a business minor. Fun fact: I started out as a comp sci minor and business major, and ended up switching both by the time I declared.",
+    skills:[], interests:"",
+    projects:"Full stack development of a validator dashboard for Who Eats Whom",
+    projectDescription:"I built the first prototype of the validator dashboard and am now working on testing and refinement before deployment. The validator dashboard will be added as another page on Who Eats Whom, gated behind authentication so only experts can access it. Any iNaturalist observation where the user and the AI pipeline disagree gets flagged, and the dashboard lets experts review those flagged records with all the relevant details, like image and metadata. Experts can select the original observation, the AI prediction, or enter their own. Once three experts have weighed in on a flagged observation and reached a consensus, that observation is considered validated. The human-in-the-loop workflow is already built, and testing and refinement is ongoing.",
+    education:"B.S. in Computer Science, North Carolina State University",
+    links:[] },
+  { name:"Mokshagna Kadiyala", role:"Undergraduate Research Assistant", year:"Senior", group:"undergrad",
+    photo:"Assets/Team - Mokshagna Kadiyala.webp",
+    bio:"I'm a Computer Science major at NC State with a concentration in game development and a minor in art and design. I love building creative, playful programs, and good design is always the priority for me, not just an afterthought.",
+    skills:["Full-stack development (React, Next.js, Spring Boot, Node.js)","Data visualization with D3.js","Machine learning with PyTorch and HuggingFace Transformers","Game development and 3D design with Unity, Unreal Engine, Godot, and Blender"],
+    interests:"Game development, interactive and creative software design, human-computer interaction, and using AI to build more engaging learning experiences",
+    projects:"AMR Game, iEXCEL Website, Who Eats Whom Game, Nodum Knowledge Mapping",
+    projectDescription:"Co-designing the AMR serious game prototype under a GCAP Food-Water Interface seed grant, drawing on two systematic literature reviews of over 100 papers and an expert participatory design session with AMR scientists across Computer Science, CALS, and public health. Also co-building Nodum, an LLM-powered systematic review tool that maps paper corpora into evidence maps linking claims back to their sources, where I designed the underlying data model and D3.js visualizations and fine-tuned a BERTopic pipeline validated against a held-out set of 113 papers. I've also contributed to the iEXCEL Lab website and the Who Eats Whom game.",
+    education:"B.S. in Computer Science (Concentration: Game Development), Minor in Art and Design, North Carolina State University (expected Spring 2027)",
+    links:[{label:"LinkedIn",url:"https://linkedin.com/in/mokshagna-kadiyala"},{label:"GitHub",url:"https://github.com/DestructorMK"}] },
+];
+window.teamData = teamData;
+
+// ── Member detail overlay: identical clip-path-from-click-point zoom as Projects (openProject) ──
+var overlay  = document.getElementById('member-detail');
+var closeBtn = document.getElementById('member-close');
+var lastX = window.innerWidth / 2, lastY = window.innerHeight / 2;
+
+function pillRow(label, items) {
+  if (!items || !items.length) return '';
+  var html = '<div class="proj-collab-label">' + label + '</div><div class="pill-row">';
+  items.forEach(function(it) { html += '<span class="pill">' + it + '</span>'; });
+  return html + '</div>';
+}
+function textBlock(label, text) {
+  if (!text) return '';
+  return '<div class="proj-collab-label">' + label + '</div><p class="proj-d-desc" style="margin-bottom:1.5rem">' + text + '</p>';
+}
+function linksBlock(links) {
+  if (!links || !links.length) return '';
+  var html = '<div class="proj-collab-label">Links</div><ul class="proj-collab-list">';
+  links.forEach(function(l) { html += '<li><a href="' + l.url + '" target="_blank" rel="noopener">' + l.label + ' →</a></li>'; });
+  return html + '</ul>';
+}
+
+function openMember(i, clickX, clickY) {
+  var m = teamData[i];
+  if (!m) return;
+
+  document.getElementById('mem-d-badge').textContent = m.role.toUpperCase();
+  document.getElementById('mem-d-name').textContent = m.name;
+  document.getElementById('mem-d-image').innerHTML = '<img src="' + m.photo + '" alt="' + m.name + '">';
+  document.getElementById('mem-d-bio').textContent = m.bio || '';
+  document.getElementById('mem-d-skills').innerHTML = pillRow('Skills', m.skills);
+  document.getElementById('mem-d-interests').innerHTML = textBlock('Research Interests', m.interests);
+  document.getElementById('mem-d-projdesc').innerHTML = textBlock("Project(s) — " + m.projects, m.projectDescription);
+  document.getElementById('mem-d-education').innerHTML = textBlock('Education', m.education);
+  document.getElementById('mem-d-links').innerHTML = linksBlock(m.links);
+
+  lastX = (typeof clickX === 'number') ? clickX : window.innerWidth / 2;
+  lastY = (typeof clickY === 'number') ? clickY : window.innerHeight / 2;
+  var r = Math.hypot(Math.max(lastX, window.innerWidth - lastX), Math.max(lastY, window.innerHeight - lastY));
+
+  overlay.classList.add('active');
+  document.body.style.overflow = 'hidden';
+
+  // Force the "0 radius at the click point" frame to commit before animating,
+  // otherwise the browser collapses both style changes into one and the zoom snaps instead of easing.
+  overlay.style.transition = 'none';
+  overlay.style.clipPath = 'circle(0px at ' + lastX + 'px ' + lastY + 'px)';
+  overlay.getBoundingClientRect();
+  overlay.style.transition = '';
+  overlay.style.clipPath = 'circle(' + r + 'px at ' + lastX + 'px ' + lastY + 'px)';
+
+  var inner = overlay.querySelector('.proj-detail-inner');
+  inner.classList.remove('show');
+  clearTimeout(window._memShowTimer);
+  window._memShowTimer = setTimeout(function() { inner.classList.add('show'); }, 480);
+}
+
+function closeMember() {
+  overlay.style.clipPath = 'circle(0px at ' + lastX + 'px ' + lastY + 'px)';
+  overlay.classList.remove('active');
+  overlay.querySelector('.proj-detail-inner').classList.remove('show');
+  clearTimeout(window._memShowTimer);
+  document.body.style.overflow = '';
+}
+
+closeBtn.addEventListener('click', closeMember);
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape' && overlay.classList.contains('active')) closeMember();
+});
+var _go2 = window.go;
+window.go = function(page) { closeMember(); _go2(page); };
+
+window.openMember = openMember;
+})();
+</script>
+
+<!-- ════════════════ TEAM PEOPLE (two orbit bands — grad on top, undergrad on bottom — via
+     window._buildOrbit's bands option. Keeps the original placeholder names even where the
+     People Portfolios doc has no matching entry (those balls stay decorative/non-clickable);
+     names with a teamData profile are clickable and open the member detail overlay. New names
+     from the doc that weren't already balls here are appended to their band. ════════════════ -->
+<script>
+window._buildOrbit({
+  wrapId: 'team-orbit-wrap', blobId: 'team-orbit-blob', labelId: 'team-orbit-labels',
+  ballR: 60, dark: true,
+  isActive: function() { return document.getElementById('page-lab').classList.contains('active'); },
+  clickableNames: window.teamData.map(function(m) { return m.name; }),
+  onBallClick: function(name, x, y) {
+    var idx = window.teamData.map(function(m) { return m.name; }).indexOf(name);
+    if (idx !== -1) window.openMember(idx, x, y);
+  },
+  bands: [
+    { y0: 0, y1: 0.5, orbitDir: 1,
+      members: ['Stephen Liu','Lavanya Middha','Surabhi Nair','Ory Wickizer','Bipin Gowda','Gaurav Sheth','Yaswant Baddi','Dharani Guda','Ananya Patankar','Ansh Pethani','Yashvi Shah','Rohan Khandare','Tirth Janak Bhatt'] },
+    { y0: 0.5, y1: 1, orbitDir: -1,
+      members: ['Sairaj Gunda','Ashwin Mahesh','Petr Shevrev','Justin Huang','Mokshagna Kadiyala','Neelesh Yaddanapudi','Adam Biscoe','Maithili Bhoop','Carmella Holloway','Shriya Atluri','Ramcharan Reddy Kottam','Shivani Arunkumar','Reshma Arun Chand','Aurav Khetarpal'] }
+  ]
+});
 </script>
 
 <!-- ════════════════ TEAM ORBIT WATERMARK (same self-contained cover-fit technique as the Projects field watermark) ════════════════ -->
@@ -1895,11 +2160,17 @@ function renderTeam(project) {
   teamWrap.innerHTML =
     '<canvas id="' + blobId + '" style="position:absolute;top:0;left:0;width:100%;height:100%;display:block"></canvas>' +
     '<canvas id="' + labelId + '" style="position:absolute;top:0;left:0;width:100%;height:100%;display:block;pointer-events:none"></canvas>';
+  var teamNames = (window.teamData || []).map(function(m) { return m.name; });
   curOrbit = window._buildOrbit({
     wrapId: 'proj-team-wrap', blobId: blobId, labelId: labelId, orbitDir: 1, ballR: 46,
     dark: false, orbitRx: 0.24, orbitRy: 0.18,
     isActive: function() { return overlay.classList.contains('active'); },
-    members: project.team
+    members: project.team,
+    clickableNames: project.team.filter(function(n) { return teamNames.indexOf(n) !== -1; }),
+    onBallClick: function(name, x, y) {
+      var idx = teamNames.indexOf(name);
+      if (idx !== -1) window.openMember(idx, x, y);
+    }
   });
 }
 
