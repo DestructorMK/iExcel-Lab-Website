@@ -471,7 +471,7 @@
     "category": "other",
     "status": "retired",
     "statusNote": "Retired — now led by the University of Florida",
-    "name": "Knowledge Mapping — Nodum",
+    "name": "Knowledge Mapping - Nodum",
     "shortName": "Nodum",
     "description": [
       "Systematic reviews are rigorous but slow: researchers typically spend days manually scanning hundreds or thousands of papers against inclusion and exclusion criteria. This project turns the output of a systematic review into an evidence map, and builds a companion tool, Nodum, that guides researchers through the review process and lets them incorporate new questions that emerge after the review is complete. Nodum is a web-based tool powered by a large language model, designed to make the systematic-review process both faster and more transparent, and to keep the resulting evidence map usable well after the original review ends."
@@ -521,7 +521,7 @@
     "category": "other",
     "status": "stub",
     "statusNote": "",
-    "name": "Social Networks — Teaching Resource",
+    "name": "Social Networks - Teaching Resource",
     "shortName": "Social Networks",
     "description": [],
     "image": "",
