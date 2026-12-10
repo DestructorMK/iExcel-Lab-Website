@@ -165,8 +165,7 @@ nav.on-light .nav-link.active{color:var(--wolf);border-bottom-color:var(--red)}
 .ntl-dot{font-family:var(--font);font-size:.65rem;color:var(--mid);transition:color var(--t-fast)}
 .ntl-cat{font-family:var(--font);font-size:.65rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--mid);white-space:nowrap;transition:color var(--t-fast)}
 .ntl-text{font-family:var(--font);font-size:.9rem;line-height:1.65;color:var(--wolf);margin:0;transition:color var(--t-fast)}
-.ntl-text a{color:var(--red);text-decoration:none;transition:color var(--t-fast)}
-.ntl-text a:hover{text-decoration:underline}
+.ntl-text a{color:var(--red);transition:color var(--t-fast)}
 .ntl-item:hover .ntl-date,.ntl-item:hover .ntl-dot,.ntl-item:hover .ntl-cat,.ntl-item:hover .ntl-text,.ntl-item:hover .ntl-text a{color:#fff}
 .pub-entry:hover .ntl-date,.pub-entry:hover .ntl-dot,.pub-entry:hover .ntl-cat{color:#fff}
 
@@ -182,8 +181,12 @@ nav.on-light .nav-link.active{color:var(--wolf);border-bottom-color:var(--red)}
 .sec-title::before{content:'';display:block;width:28px;height:2px;background:var(--red);margin-bottom:.6rem}
 .sec-tag{font-family:var(--font);font-size:.68rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--red);background:var(--red-light);border:1px solid var(--red-mid);border-radius:3px;padding:.2rem .6rem}
 .divider{border:none;border-top:1px solid var(--border)}
-a{color:var(--red);text-decoration:none}
-a:hover{text-decoration:underline}
+/* A11Y-01: links in running text are underlined, not identified by colour alone (WCAG 1.4.1).
+   Nav, logo, pills and the skip link opt out — their shape already says "link". */
+a{color:var(--red);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+.nav-link,.nav-logo,.pill,.skip-link{text-decoration:none}
+.nav-link:hover,.pill:hover{text-decoration:none}
 
 /* pill links */
 .pill-row{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:2rem}
@@ -277,7 +280,7 @@ a:hover{text-decoration:underline}
 #proj-field-wrap{position:relative;width:100%;height:1300px;background:#000;margin:0}
 #proj-canvas,#proj-labels{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
 #proj-labels{pointer-events:none}
-.proj-cat-label{position:absolute;left:max(2rem, calc((100% - 1160px) / 2 + 2rem));font-family:var(--font);font-size:.72rem;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.32);pointer-events:none}
+.proj-cat-label{position:absolute;left:max(2rem, calc((100% - 1160px) / 2 + 2rem));font-family:var(--font);font-size:.75rem;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.7);pointer-events:none}
 
 .proj-detail{position:fixed;inset:0;z-index:500;background:var(--white);pointer-events:none;clip-path:circle(0px at 50% 50%);transition:clip-path .6s ease-in-out,visibility 0s linear .6s;overflow-y:auto;visibility:hidden}
 .proj-detail.active{pointer-events:auto;visibility:visible;transition:clip-path .6s ease-in-out,visibility 0s}
@@ -330,9 +333,11 @@ nav.on-dark :focus-visible,[data-nav-theme="dark"] :focus-visible,footer :focus-
 .canvas-alt.light:focus-within{background:rgba(255,255,255,.95);border-color:var(--border)}
 .canvas-alt.light a{color:var(--wolf)}
 .roster{padding:0 2rem;max-width:1160px;margin:0 auto}
-.roster h3,.proj-list-group h3{font-family:var(--font);font-size:.72rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.7);margin:1.25rem 0 .6rem}
+.roster h3,.proj-list-group h2{font-family:var(--font);font-size:.72rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.7);margin:1.25rem 0 .6rem}
 .roster ul,.proj-list-group ul,.alumni-list{list-style:none;display:flex;flex-wrap:wrap;gap:.4rem 1.75rem}
-.roster-btn{text-align:left;align-self:flex-start;font-family:var(--font);font-weight:500;font-size:.9rem;color:#fff;background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:3px}
+/* A11Y-05: inline link rows get a 24px-tall hit area */
+.lab-links-inline a,.press-list a{display:inline-block;padding:4px 0}
+.roster-btn{min-height:24px;text-align:left;align-self:flex-start;font-family:var(--font);font-weight:500;font-size:.9rem;color:#fff;background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:3px}
 .roster-btn:hover{color:var(--red-mid);text-decoration-color:currentColor}
 .roster-name{font-family:var(--font);font-weight:500;font-size:.9rem;color:rgba(255,255,255,.85)}
 .alumni-list li{display:flex;flex-direction:column}
@@ -394,8 +399,8 @@ nav.on-dark :focus-visible,[data-nav-theme="dark"] :focus-visible,footer :focus-
 /* ── FOOTER ── */
 footer{border-top:1px solid var(--border);background:var(--wolf);color:rgba(255,255,255,.6);padding:2rem;font-size:.8rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 footer .fn{font-family:var(--font);font-style:italic;font-weight:300;color:var(--white);font-size:1rem}
-footer a{color:#fff;text-decoration:none;transition:color var(--t-fast)}
-footer a:hover{color:var(--white)}
+footer a{color:#fff;text-decoration-color:rgba(255,255,255,.45);transition:color var(--t-fast),text-decoration-color var(--t-fast)}
+footer a:hover{color:var(--white);text-decoration-color:#fff}
 
 @media(max-width:860px){
   .about-inner{grid-template-columns:1fr;gap:2rem}
@@ -418,7 +423,40 @@ footer a:hover{color:var(--white)}
   nav{padding:0 1rem}
   .apply-modal{padding:2rem 1.25rem;border-radius:24px}
   .apply-modal-backdrop{padding:.75rem}
+  /* RESP-04: back-to-top moves to the right edge on small screens so it never sits on text */
+  #back-to-top{left:auto;right:1rem;bottom:1.5rem;width:44px;height:44px;justify-content:center}
 }
+
+/* ── RESP-01: MOBILE MENU (below 768px the six links move into a full-height panel) ── */
+.nav-toggle{display:none;align-items:center;gap:.5rem;height:44px;padding:0 .25rem 0 .75rem;margin-right:-.25rem;background:none;border:none;cursor:pointer;font-family:var(--font);font-size:.8rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase}
+nav.on-dark .nav-toggle,nav.menu-open .nav-toggle{color:#fff}
+nav.on-light .nav-toggle{color:var(--wolf)}
+.nav-toggle-bars{position:relative;width:18px;height:12px;display:block}
+.nav-toggle-bars::before,.nav-toggle-bars::after{content:'';position:absolute;left:0;right:0;height:2px;background:currentColor;transition:transform var(--t-fast),top var(--t-fast)}
+.nav-toggle-bars::before{top:2px}
+.nav-toggle-bars::after{top:8px}
+nav.menu-open .nav-toggle-bars::before{top:5px;transform:rotate(45deg)}
+nav.menu-open .nav-toggle-bars::after{top:5px;transform:rotate(-45deg)}
+@media(max-width:767px){
+  .nav-toggle{display:flex}
+  .nav-links{display:none}
+  /* backdrop-filter would make the nav the containing block for the fixed panel, so drop it while open */
+  nav.menu-open{background:#000;border-bottom-color:rgba(255,255,255,.12);backdrop-filter:none;-webkit-backdrop-filter:none}
+  nav.menu-open .nav-logo{background-image:url('Assets/Logo/iEXCEL Logo White Nav.png')}
+  nav.menu-open .nav-links{display:flex;flex-direction:column;align-items:stretch;position:fixed;top:var(--nav);left:0;right:0;bottom:0;background:#000;padding:1.5rem 1.5rem 2rem;overflow-y:auto}
+  nav.menu-open .nav-link{height:auto;min-height:52px;padding:0;font-size:1.5rem;font-weight:300;letter-spacing:-.01em;color:rgba(255,255,255,.75);border-bottom:1px solid rgba(255,255,255,.12)}
+  nav.menu-open .nav-link:hover,nav.menu-open .nav-link.active{color:#fff;border-bottom-color:rgba(255,255,255,.12);text-shadow:none}
+  nav.menu-open .nav-link.active::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--red);margin-right:.75rem}
+  nav.menu-open .nav-links li:last-child{margin-top:1.75rem}
+  nav.menu-open .nav-links li:last-child .nav-link{justify-content:center;min-height:52px;font-size:1rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--red);border:none;border-radius:4px}
+  nav.menu-open .nav-links li:last-child .nav-link.active::before{display:none}
+}
+@media(max-width:767px) and (prefers-reduced-motion:reduce){.nav-toggle-bars::before,.nav-toggle-bars::after{transition:none}}
+
+/* UX-07: the sticky Apply bar slides away while the footer or the in-page Apply button is on screen */
+#sticky-apply{transition:transform var(--t-mid),visibility 0s}
+#sticky-apply.sa-hidden{transform:translateY(100%);visibility:hidden;transition:transform var(--t-mid),visibility 0s linear .26s}
+@media(prefers-reduced-motion:reduce){#sticky-apply,#sticky-apply.sa-hidden{transition:none}}
 </style>
 </head>
 <body>
@@ -439,7 +477,8 @@ footer a:hover{color:var(--white)}
 
 <nav id="main-nav" class="on-dark" aria-label="Main">
   <a class="nav-logo" href="#home" data-page="home" aria-label="iEXCEL Lab — Home"></a>
-  <ul class="nav-links">
+  <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-menu"><span class="nav-toggle-label">Menu</span><span class="nav-toggle-bars" aria-hidden="true"></span></button>
+  <ul class="nav-links" id="nav-menu">
     <li><a class="nav-link active" href="#home" data-page="home" aria-current="page">Home</a></li>
     <li><a class="nav-link" href="#lab" data-page="lab">Lab</a></li>
     <li><a class="nav-link" href="#projects" data-page="projects">Projects</a></li>
@@ -1284,7 +1323,7 @@ resize();
 window.addEventListener('resize', resize);
 
 var nodeData = [
-  { label:'iExcel Lab',   page:'lab',          r:123, fx:0.50, fy:0.50, isBio:true },
+  { label:'iEXCEL Lab',   page:'lab',          r:123, fx:0.50, fy:0.50, isBio:true },
   { label:'Lab',          page:'lab',          r:79,  fx:0.33, fy:0.34 },
   { label:'Projects',     page:'projects',     r:77,  fx:0.67, fy:0.32 },
   { label:'Publications', page:'publications', r:75,  fx:0.26, fy:0.56 },
@@ -1321,15 +1360,25 @@ if ('IntersectionObserver' in window) {
   new IntersectionObserver(function(entries) { heroVisible = entries[0].isIntersecting; }).observe(wrap);
 }
 
+// VIS-03: while the about blurb is shown (wider than 860px) the ball field is laid out in the area
+// to the left of it, so no ball can drift under the blurb's white text. Narrower screens hide the
+// blurb and keep the full width.
+var BLURB_RESERVE = 380;
+function heroField(W, H) {
+  var fieldW = W > 860 ? Math.max(W - BLURB_RESERVE, W * 0.55) : W;
+  return { fieldW: fieldW, scale: Math.min(fieldW, H) / 700 };
+}
+
 function frame() {
   if (!heroVisible || document.hidden) { requestAnimationFrame(frame); return; }
   time += 0.016;
   var W = blobCanvas.width, H = blobCanvas.height;
-  var scale = Math.min(W, H) / 700;
+  var field = heroField(W, H);
+  var scale = field.scale;
 
   for (var i = 0; i < balls.length; i++) {
     var b = balls[i];
-    b.bx = b.nd.fx * W; b.by = b.nd.fy * H;
+    b.bx = b.nd.fx * field.fieldW; b.by = b.nd.fy * H;
     var t = time * b.speed + b.phase;
     var amp = reduceMotion ? 0 : 15 + 50 * (0.5 + 0.5 * Math.sin(time * 0.18 + b.phase * 0.5));
     b.x = b.bx + Math.sin(t)        * b.ax * amp;
@@ -1393,11 +1442,27 @@ wrap.addEventListener('mouseleave', function() {
   mouse.x = -999; mouse.y = -999;
   wrap.style.cursor = 'none';
 });
-wrap.addEventListener('click', function() {
-  if (!hoveredBall) return;
-  var nd = hoveredBall.nd;
+// UX-03: hit-test at the click point itself. On touch screens a tap delivers mousemove and click in
+// the same task, before any animation frame has updated hoveredBall, so relying on it took two taps.
+var lastPointer = 'mouse';
+wrap.addEventListener('pointerdown', function(e) { lastPointer = e.pointerType || 'mouse'; });
+function heroBallAt(px, py) {
+  var scale = heroField(blobCanvas.width, blobCanvas.height).scale;
+  for (var i = 0; i < balls.length; i++) {
+    var dx = px - balls[i].x, dy = py - balls[i].y;
+    if (Math.sqrt(dx*dx + dy*dy) < balls[i].nd.r * scale + 10) return balls[i];
+  }
+  return null;
+}
+wrap.addEventListener('click', function(e) {
+  var rect = wrap.getBoundingClientRect();
+  var hit = heroBallAt(e.clientX - rect.left, e.clientY - rect.top);
+  // After a tap there is no pointer left on screen: drop the hover so no ball stays red.
+  if (lastPointer !== 'mouse') { mouse.x = -999; mouse.y = -999; }
+  if (!hit) return;
+  var nd = hit.nd;
   if (nd.isCV) window.open('https://drive.google.com/file/d/1psiIs4QJ6cD6wMEkKoBw5WPuFls7eYLB/view', '_blank');
-  else if (nd.isNews) document.getElementById('home-news').scrollIntoView({ behavior: 'smooth' });
+  else if (nd.isNews) document.getElementById('home-news').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   else if (nd.page) window.go(nd.page);
 });
 
@@ -1499,6 +1564,52 @@ document.addEventListener('click', function(e) {
   el.focus({ preventScroll: true });
 });
 
+// RESP-01: mobile menu. Below 768px the links live in a full-height panel opened by #nav-toggle.
+// While it is open the rest of the page is inert, Escape closes it, and focus returns to the button.
+(function() {
+  var nav = document.getElementById('main-nav');
+  var toggle = document.getElementById('nav-toggle');
+  var menu = document.getElementById('nav-menu');
+  if (!nav || !toggle || !menu) return;
+  var mq = window.matchMedia('(max-width: 767px)');
+  function background() {
+    return [document.getElementById('main'), document.querySelector('footer'), document.getElementById('sticky-apply')];
+  }
+  function setOpen(open, restoreFocus) {
+    if (open === nav.classList.contains('menu-open')) return;
+    nav.classList.toggle('menu-open', open);
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    toggle.querySelector('.nav-toggle-label').textContent = open ? 'Close' : 'Menu';
+    background().forEach(function(el) { if (el) el.inert = open; });
+    document.body.style.overflow = open ? 'hidden' : '';
+    if (open) {
+      var current = menu.querySelector('.nav-link.active') || menu.querySelector('.nav-link');
+      if (current) current.focus();
+    } else if (restoreFocus) {
+      toggle.focus();
+    }
+  }
+  window.closeNavMenu = function() { setOpen(false, false); };
+  toggle.addEventListener('click', function() { setOpen(!nav.classList.contains('menu-open'), true); });
+  // A link inside the menu navigates (via the page-link handler above) and closes the panel.
+  menu.addEventListener('click', function(e) { if (e.target.closest('a')) setOpen(false, false); });
+  nav.querySelector('.nav-logo').addEventListener('click', function() { setOpen(false, false); });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && nav.classList.contains('menu-open')) setOpen(false, true);
+  });
+  // Keep Tab inside the nav (logo, button, links) while the panel is open.
+  nav.addEventListener('keydown', function(e) {
+    if (e.key !== 'Tab' || !nav.classList.contains('menu-open')) return;
+    var items = [nav.querySelector('.nav-logo'), toggle].concat([].slice.call(menu.querySelectorAll('.nav-link')));
+    var first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  window.addEventListener('popstate', function() { setOpen(false, false); });
+  function onWidth() { if (!mq.matches) setOpen(false, false); }
+  if (mq.addEventListener) mq.addEventListener('change', onWidth); else if (mq.addListener) mq.addListener(onWidth);
+})();
+
 // Perf: run fn the first time `page` becomes active (immediately if it already is). Used to
 // defer each page's background-image Image() fetches until that page is actually visited,
 // instead of every page's assets downloading eagerly on initial load regardless of whether
@@ -1577,11 +1688,13 @@ function updateHeroParallax() {
     if (y > 300) btt.classList.add('vis');
     else btt.classList.remove('vis');
     if (fRect) {
-      var gap = 64;
+      // RESP-04: smaller resting offset and gap on narrow screens (the button sits at the right edge there).
+      var narrow = window.innerWidth <= 860;
+      var gap = narrow ? 16 : 64;
       if (fRect.top < window.innerHeight) {
         btt.style.bottom = (window.innerHeight - fRect.top + gap) + 'px';
       } else {
-        btt.style.bottom = '5rem';
+        btt.style.bottom = narrow ? '1.5rem' : '5rem';
       }
     }
   }
@@ -1603,8 +1716,28 @@ window.addEventListener('scroll', function() {
 }, { passive: true });
 
 document.getElementById('back-to-top').addEventListener('click', function() {
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  // A11Y-06: jump instead of animating when the visitor asked for reduced motion.
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
 });
+
+// UX-07: hide the sticky "Apply Now" bar while the footer or the in-page "Ready to join us?" button
+// is on screen, so it never covers the footer and never doubles the call to action.
+(function() {
+  var sa = document.getElementById('sticky-apply');
+  if (!sa || !('IntersectionObserver' in window)) return;
+  var targets = [document.querySelector('footer'), document.getElementById('apply-open-btn')].filter(Boolean);
+  var onScreen = [];
+  var io = new IntersectionObserver(function(entries) {
+    entries.forEach(function(e) {
+      var i = onScreen.indexOf(e.target);
+      if (e.isIntersecting && i === -1) onScreen.push(e.target);
+      if (!e.isIntersecting && i !== -1) onScreen.splice(i, 1);
+    });
+    sa.classList.toggle('sa-hidden', onScreen.length > 0);
+  });
+  targets.forEach(function(t) { io.observe(t); });
+})();
 
 // Publications filter
 window.blobMorphFilter = function(btn) {
@@ -1800,8 +1933,18 @@ lbWrap.addEventListener('mouseleave', function() {
   lbMouse.x = -999; lbMouse.y = -999;
   lbWrap.style.cursor = 'default';
 });
-lbWrap.addEventListener('click', function() {
-  if (lbHovered) window.open(lbHovered.ln.url, '_blank');
+// UX-03: hit-test at the click point (see the hero) so one tap opens the link on touch screens.
+var lbPointer = 'mouse';
+lbWrap.addEventListener('pointerdown', function(e) { lbPointer = e.pointerType || 'mouse'; });
+lbWrap.addEventListener('click', function(e) {
+  var rect = lbWrap.getBoundingClientRect();
+  var px = e.clientX - rect.left, py = e.clientY - rect.top, hit = null;
+  for (var i = 0; i < lbBalls.length; i++) {
+    var dx = px - lbBalls[i].x, dy = py - lbBalls[i].y;
+    if (Math.sqrt(dx*dx + dy*dy) < lbBalls[i].r + 10) { hit = lbBalls[i]; break; }
+  }
+  if (lbPointer !== 'mouse') { lbMouse.x = -999; lbMouse.y = -999; }
+  if (hit) window.open(hit.ln.url, '_blank');
 });
 
 lbResize();
@@ -1954,8 +2097,19 @@ function buildOrbit(def) {
     if (def.onBallClick) wrap.style.cursor = 'none';
   });
   if (def.onBallClick) {
+    // UX-03: hit-test at the click point so one tap opens a profile on touch screens.
+    var orbitPointer = 'mouse';
+    wrap.addEventListener('pointerdown', function(e) { orbitPointer = e.pointerType || 'mouse'; });
     wrap.addEventListener('click', function(e) {
-      if (hoveredBall) def.onBallClick(hoveredBall.name, e.clientX, e.clientY);
+      var r = wrap.getBoundingClientRect();
+      var px = e.clientX - r.left, py = e.clientY - r.top, hit = null;
+      for (var i = 0; i < balls.length; i++) {
+        if (!clickable[balls[i].name]) continue;
+        var dx = px - balls[i].x, dy = py - balls[i].y;
+        if (Math.sqrt(dx * dx + dy * dy) < BALL_R) { hit = balls[i]; break; }
+      }
+      if (orbitPointer !== 'mouse') { tmx = -999; tmy = -999; }
+      if (hit) def.onBallClick(hit.name, e.clientX, e.clientY);
     });
   }
 
@@ -2321,7 +2475,8 @@ window.addEventListener('resize', draw);
      publications: ids of .pub-entry elements on the Publications page (id="pub-…"). -->
 <script>
 // Projects come from data/projects.json (the "Projects", "Project People" and "Project Sections" tabs).
-var projectsData = (window.SITE_DATA && window.SITE_DATA.projects) || [];
+// CONT-04: projects marked "stub" (no description yet) stay out of the field, list, Join page and form.
+var projectsData = ((window.SITE_DATA && window.SITE_DATA.projects) || []).filter(function(p) { return p.status !== 'stub'; });
 </script>
 
 <!-- ════════════════ PROJECTS METABALL FIELD (same technique as Lab Links mini metaballs) ════════════════ -->
@@ -2467,8 +2622,18 @@ pjWrap.addEventListener('mousemove', function(e) {
   pjWrap.style.cursor = pjHovered ? 'pointer' : 'none';
 });
 pjWrap.addEventListener('mouseleave', function() { pjMouse.x = -999; pjMouse.y = -999; pjWrap.style.cursor = 'default'; });
+// UX-03: hit-test at the click point so one tap opens a project on touch screens.
+var pjPointer = 'mouse';
+pjWrap.addEventListener('pointerdown', function(e) { pjPointer = e.pointerType || 'mouse'; });
 pjWrap.addEventListener('click', function(e) {
-  if (pjHovered && window.openProject) window.openProject(pjHovered.p.id, e.clientX, e.clientY);
+  var rect = pjWrap.getBoundingClientRect();
+  var px = e.clientX - rect.left, py = e.clientY - rect.top, hit = null;
+  for (var i = 0; i < pjBalls.length; i++) {
+    var dx = px - pjBalls[i].x, dy = py - pjBalls[i].y;
+    if (Math.sqrt(dx*dx + dy*dy) < pjBalls[i].r + 10) { hit = pjBalls[i]; break; }
+  }
+  if (pjPointer !== 'mouse') { pjMouse.x = -999; pjMouse.y = -999; }
+  if (hit && window.openProject) window.openProject(hit.p.id, e.clientX, e.clientY);
 });
 
 pjResize();
@@ -2736,7 +2901,7 @@ if (listEl) {
   listEl.innerHTML = GROUPS.map(function(g) {
     var items = projectsData.filter(function(p) { return p.category === g[0]; });
     if (!items.length) return '';
-    return '<div class="proj-list-group"><h3>' + E(g[1]) + '</h3><ul>' + items.map(function(p) {
+    return '<div class="proj-list-group"><h2>' + E(g[1]) + '</h2><ul>' + items.map(function(p) {
       return '<li><button type="button" class="roster-btn" data-project="' + E(p.id) + '">' + E(p.name) + '</button>' +
         (p.statusNote ? '<span class="alumni-note">' + E(p.statusNote) + '</span>' : '') + '</li>';
     }).join('') + '</ul></div>';
@@ -2918,12 +3083,25 @@ wrap.addEventListener('mouseleave', function() {
   mouse.x = -999; mouse.y = -999;
   wrap.style.cursor = 'none';
 });
+// UX-03: hit-test at the click point so one tap works on touch screens.
+var joinPointer = 'mouse';
+wrap.addEventListener('pointerdown', function(e) { joinPointer = e.pointerType || 'mouse'; });
 wrap.addEventListener('click', function(e) {
-  if (!hoveredBall) return;
-  if (hoveredBall.nd.action === 'scroll') {
-    document.getElementById('join-next-section').scrollIntoView({ behavior: 'smooth' });
-  } else if (hoveredBall.nd.action === 'open' && window.openProject) {
-    window.openProject(hoveredBall.nd.projectId, e.clientX, e.clientY);
+  var rect = wrap.getBoundingClientRect();
+  var px = e.clientX - rect.left, py = e.clientY - rect.top;
+  var scale = Math.min(blobCanvas.width, blobCanvas.height) / 700, hit = null;
+  for (var i = 0; i < balls.length; i++) {
+    if (!balls[i].nd.action) continue;
+    var dx = px - balls[i].x, dy = py - balls[i].y;
+    if (Math.sqrt(dx*dx + dy*dy) < balls[i].nd.r * scale + 10) { hit = balls[i]; break; }
+  }
+  if (joinPointer !== 'mouse') { mouse.x = -999; mouse.y = -999; }
+  if (!hit) return;
+  if (hit.nd.action === 'scroll') {
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('join-next-section').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+  } else if (hit.nd.action === 'open' && window.openProject) {
+    window.openProject(hit.nd.projectId, e.clientX, e.clientY);
   }
 });
 
@@ -3386,6 +3564,8 @@ function onMouseMove(event) { _tl.onMouseMove(event); }
     // later navigation (e.g. a plain nav-bar click), which is what was wrapping the WRONG
     // page — including #page-home itself — in this overlay treatment.
     var xy = (recorded && Date.now() - recorded[2] < 200) ? recorded : null;
+    // A11Y-06: no circle wipe for visitors who asked for reduced motion — switch pages instantly.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) xy = null;
 
     // A previous wipe still mid-flight when a new navigation starts must be cancelled and
     // cleaned up immediately — otherwise its queued setTimeout fires later against whatever
